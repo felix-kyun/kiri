@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+KIRI_VERSION=0.0.1
+KIRI_PICKER=${KIRI_PICKER:-"fuzzel --dmenu"}
+KIRI_DIR=${KIRI_DIR:-~/Pictures/Screenshots}
+
+TMP_TARGET=$(mktemp --suffix=.png)
+trap 'rm -f ${TMP_TARGET}' EXIT
+mkdir -p "${KIRI_DIR}"
+
+deps=(grim wl-copy still slurp date cat cp printf)
+for dep in "${deps[@]}"; do
+    if ! command -v "${dep}" &>/dev/null; then
+        echo "${dep} not found" >&2
+        exit 1
+    fi
+done
+
+help() {
+    echo "kiri v${KIRI_VERSION}"
+    echo "Usage: kiri"
+}
+
+pick() {
+    printf '%s\n' "${@:2}" | ${KIRI_PICKER} -p "${1} "
+}
+
+
+MODE=$(pick "Source" Region Output Fullscreen)
+sleep 0.1
+case "${MODE}" in
+    Region)
+        still -c "grim -g \"\$(slurp -d)\" '${TMP_TARGET}'"
+        ;;
+    Output)
+        grim -o "$(slurp -o -f %o)" "${TMP_TARGET}"
+        ;;
+    Fullscreen)
+        grim "${TMP_TARGET}"
+        ;;
+    *)
+        exit 1
+        ;;
+esac
+
+ACTION=$(pick "Action" Save Copy)
+case "${ACTION}" in
+    Save)
+        SAVE_TARGET="${KIRI_DIR}/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
+        cp "${TMP_TARGET}" "${SAVE_TARGET}"
+        echo "Saved to ${SAVE_TARGET}"
+        ;;
+    Copy)
+        wl-copy -t image/png < "${TMP_TARGET}"
+        ;;
+    *)
+        exit 1
+        ;;
+esac
