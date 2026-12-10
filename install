@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+
+install -m755 kiri /usr/local/bin/kiri
