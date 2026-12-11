@@ -3,14 +3,15 @@
 set -euo pipefail
 
 KIRI_VERSION=0.0.1
-KIRI_PICKER=${KIRI_PICKER:-"fuzzel --dmenu"}
+KIRI_PICKER=${KIRI_PICKER:-"fuzzel"}
+KIRI_PICKER_FLAGS=${KIRI_PICKER_FLAGS:-"--dmenu -p"}
 KIRI_DIR=${KIRI_DIR:-~/Pictures/Screenshots}
 
 TMP_TARGET=$(mktemp --suffix=.png)
 trap 'rm -f ${TMP_TARGET}' EXIT
 mkdir -p "${KIRI_DIR}"
 
-deps=(grim wl-copy still slurp date cat cp printf)
+deps=(grim wl-copy still slurp date cat cp printf "${KIRI_PICKER}")
 for dep in "${deps[@]}"; do
     if ! command -v "${dep}" &>/dev/null; then
         echo "${dep} not found" >&2
@@ -24,9 +25,10 @@ help() {
 }
 
 pick() {
-    printf '%s\n' "${@:2}" | ${KIRI_PICKER} -p "${1} "
+    local -a picker_flags
+    read -ra picker_flags <<< "${KIRI_PICKER_FLAGS}"
+    printf '%s\n' "${@:2}" | ${KIRI_PICKER} "${picker_flags[@]}" "${1} "
 }
-
 
 MODE=$(pick "Source" Region Output Fullscreen)
 sleep 0.25
