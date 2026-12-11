@@ -29,10 +29,10 @@ pick() {
 
 
 MODE=$(pick "Source" Region Output Fullscreen)
-sleep 0.1
+sleep 0.25
 case "${MODE}" in
     Region)
-        still -c "grim -g \"\$(slurp -d)\" '${TMP_TARGET}'"
+        still -c "grim -g \"\$(slurp -d -b 00000033 -s 00000000 -c ffffff55 -w 1))\" '${TMP_TARGET}'"
         ;;
     Output)
         grim -o "$(slurp -o -f %o)" "${TMP_TARGET}"
