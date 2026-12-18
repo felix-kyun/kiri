@@ -6,6 +6,7 @@ KIRI_VERSION=0.0.1
 KIRI_PICKER=${KIRI_PICKER:-"fuzzel"}
 KIRI_PICKER_FLAGS=${KIRI_PICKER_FLAGS:-"--dmenu -p"}
 KIRI_DIR=${KIRI_DIR:-~/Pictures/Screenshots}
+KIRI_SLURP_FLAGS=${KIRIR_SLURP_FLAGS:-"-b 00000033 -B 00000033 -s 00000000 -c ffffff55 -w 1"}
 
 TMP_TARGET=$(mktemp --suffix=.png)
 trap 'rm -f ${TMP_TARGET}' EXIT
@@ -30,14 +31,20 @@ pick() {
     printf '%s\n' "${@:2}" | ${KIRI_PICKER} "${picker_flags[@]}" "${1} "
 }
 
+slurp_select_output() {
+    local -a slurp_flags
+    read -ra slurp_flags <<< "${KIRI_SLURP_FLAGS}"
+    slurp -o -f %o "${slurp_flags[@]}"
+}
+
 MODE=$(pick "Source" Region Output Fullscreen)
 sleep 0.25
 case "${MODE}" in
     Region)
-        still -c "grim -g \"\$(slurp -d -b 00000033 -s 00000000 -c ffffff55 -w 1)\" '${TMP_TARGET}'"
+        still -c "grim -g \"\$(slurp -d ${KIRI_SLURP_FLAGS})\" '${TMP_TARGET}'"
         ;;
     Output)
-        grim -o "$(slurp -o -f %o)" "${TMP_TARGET}"
+        grim -o "$(slurp_select_output)" "${TMP_TARGET}"
         ;;
     Fullscreen)
         grim "${TMP_TARGET}"
@@ -47,15 +54,27 @@ case "${MODE}" in
         ;;
 esac
 
-ACTION=$(pick "Action" Save Copy)
-case "${ACTION}" in
-    Save)
+save_to_dir() {
         SAVE_TARGET="${KIRI_DIR}/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
         cp "${TMP_TARGET}" "${SAVE_TARGET}"
         echo "Saved to ${SAVE_TARGET}"
+}
+
+copy_to_clipboard() {
+        wl-copy -t image/png < "${TMP_TARGET}"
+}
+
+ACTION=$(pick "Action" Save Copy "Save and copy")
+case "${ACTION}" in
+    Save)
+        save_to_dir
         ;;
     Copy)
-        wl-copy -t image/png < "${TMP_TARGET}"
+        copy_to_clipboard
+        ;;
+    "Save and copy")
+        save_to_dir
+        copy_to_clipboard
         ;;
     *)
         exit 1
